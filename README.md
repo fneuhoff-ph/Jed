@@ -80,3 +80,34 @@ i18n.ngettext('apple', 'apples', 3);
 
 The AMD wrapper and the global `Jed` leak are gone. Develop with `npm test`,
 `npm run build`, `npm run bench`. See `docs/PERFORMANCE.md`.
+
+## Performance
+
+The TypeScript rewrite is faster than the original `jed.js` across the board,
+most of all for plural lookups (`ngettext` and friends), which no longer
+re-parse the plural-forms header on every call. Both versions are measured side
+by side by `npm run bench`; details in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
+<!-- bench:start -->
+Operations per second, higher is better (Node v24.11.1, 2026-12-23; run-to-run noise is about ±10%).
+
+| Scenario | Old (JS, v1.1.1) | New (TypeScript) | Speedup |
+| --- | ---: | ---: | ---: |
+| gettext hit | 10.0M | 12.1M | **1.2x** |
+| gettext miss | 240k | 9.9M | **41x** |
+| dgettext (other domain) | 9.5M | 10.2M | **1.1x** |
+| pgettext (context) | 5.5M | 6.9M | **1.2x** |
+| ngettext hit (ru, rotating n) | 33k | 5.8M | **177x** |
+| ngettext miss (ru, rotating n) | 27k | 5.6M | **209x** |
+| dcnpgettext (domain+ctx+plural) | 27k | 4.0M | **150x** |
+| chain translate().ifPlural().fetch(args) | 28k | 3.9M | **136x** |
+| plural compile (7 locales) | 8k | 28k | **3.6x** |
+| plural evaluate (ar, n=0..199) | 7k | 61k | **8.8x** |
+| sprintf positional (cached format) | 1.5M | 2.8M | **1.9x** |
+| sprintf named (cached format) | 1.4M | 2.4M | **1.7x** |
+| sprintf padding (cached format) | 578k | 1.1M | **1.9x** |
+| sprintf many distinct formats | 1.4M | 2.9M | **2.0x** |
+| construct with 10k-key catalog | 4.4M | 9.4M | **2.1x** |
+<!-- bench:end -->
+
+Refresh this table with `npm run bench && npm run bench:readme`.

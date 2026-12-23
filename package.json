@@ -38,7 +38,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test bench",
     "format": "prettier --write .",
-    "bench": "tsx bench/run.ts"
+    "bench": "tsx bench/run.ts",
+    "bench:readme": "tsx bench/update-readme.ts"
   },
   "keywords": [
     "i18n",
