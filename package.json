@@ -1,27 +1,61 @@
 {
   "name": "jed",
-  "version": "1.1.1",
+  "version": "2.0.0-alpha.0",
   "author": "Alex Sexton <alexsexton@gmail.com>",
   "description": "Gettext Style i18n for Modern JavaScript Apps",
   "repository": {
     "type": "git",
-    "url": "https://SlexAxton@github.com/SlexAxton/Jed.git"
+    "url": "git+https://github.com/messageformat/Jed.git"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
-    "test": "make test"
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test bench",
+    "format": "prettier --write .",
+    "bench": "tsx bench/run.ts"
   },
-  "main": "./jed",
   "keywords": [
     "i18n",
     "Jed",
     "gettext",
     "internationalization"
   ],
-  "dependencies" : {},
-  "devDependencies" : {
-    "mocha" : "*",
-    "expect.js" : "*",
-    "serve": "*"
-  },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tinybench": "^6.2.6",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
 }
