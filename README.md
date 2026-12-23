@@ -93,21 +93,25 @@ Operations per second, higher is better (Node v24.11.1, 2026-12-23; run-to-run n
 
 | Scenario | Old (JS, v1.1.1) | New (TypeScript) | Speedup |
 | --- | ---: | ---: | ---: |
-| gettext hit | 10.0M | 12.1M | **1.2x** |
-| gettext miss | 240k | 9.9M | **41x** |
-| dgettext (other domain) | 9.5M | 10.2M | **1.1x** |
-| pgettext (context) | 5.5M | 6.9M | **1.2x** |
-| ngettext hit (ru, rotating n) | 33k | 5.8M | **177x** |
-| ngettext miss (ru, rotating n) | 27k | 5.6M | **209x** |
-| dcnpgettext (domain+ctx+plural) | 27k | 4.0M | **150x** |
-| chain translate().ifPlural().fetch(args) | 28k | 3.9M | **136x** |
-| plural compile (7 locales) | 8k | 28k | **3.6x** |
-| plural evaluate (ar, n=0..199) | 7k | 61k | **8.8x** |
-| sprintf positional (cached format) | 1.5M | 2.8M | **1.9x** |
-| sprintf named (cached format) | 1.4M | 2.4M | **1.7x** |
-| sprintf padding (cached format) | 578k | 1.1M | **1.9x** |
-| sprintf many distinct formats | 1.4M | 2.9M | **2.0x** |
-| construct with 10k-key catalog | 4.4M | 9.4M | **2.1x** |
+| gettext hit | 12.2M | 14.6M | **1.2x** |
+| gettext miss | 273k | 9.9M | **36x** |
+| dgettext (other domain) | 9.9M | 13.0M | **1.3x** |
+| pgettext (context) | 7.2M | 9.1M | **1.3x** |
+| gettext hit (10k-key catalog, rotating keys) | 9.1M | 10.8M | **1.2x** |
+| pgettext (10k-key catalog) | 7.2M | 9.0M | **1.3x** |
+| gettext hit + sprintf %s (chain fetch) | 1.8M | 7.9M | **4.4x** |
+| ngettext hit (ru, rotating n) | 39k | 9.2M | **238x** |
+| ngettext miss (ru, rotating n) | 35k | 8.9M | **252x** |
+| dcnpgettext (domain+ctx+plural) | 35k | 6.6M | **190x** |
+| chain translate().ifPlural().fetch(args) | 39k | 8.5M | **218x** |
+| plural compile (7 locales) | 10k | 38k | **3.7x** |
+| plural evaluate (ar, n=0..199) | 9k | 69k | **7.4x** |
+| sprintf static string (no placeholders) | 4.8M | 13.4M | **2.8x** |
+| sprintf positional (cached format) | 1.8M | 9.0M | **4.9x** |
+| sprintf named (cached format) | 1.7M | 6.2M | **3.6x** |
+| sprintf padding (cached format) | 729k | 2.5M | **3.4x** |
+| sprintf many distinct formats | 2.0M | 6.7M | **3.4x** |
+| construct with 10k-key catalog | 5.7M | 11.1M | **2.0x** |
 <!-- bench:end -->
 
 Refresh this table with `npm run bench && npm run bench:readme`.

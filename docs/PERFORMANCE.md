@@ -18,3 +18,24 @@ and is regenerated with `npm run bench && npm run bench:readme`.
    instead of array join, cheap `typeof` checks before `Object#toString`.
 5. `dcnpgettext`: plain gettext (no count) takes a fast path that skips the
    plural-forms lookup entirely; the miss path moved into a separate method.
+6. sprintf compiled to closures (idea borrowed from
+   [frenchkiss.js](https://github.com/koala-interactive/frenchkiss.js), which
+   JIT-compiles each message with `new Function`; Jed deliberately does **not**
+   use eval/`new Function`, so it stays CSP-safe). Each format string is parsed
+   once; everything that does not depend on the arguments (type checks, width,
+   precision, pad character, implicit argument index) is resolved at compile
+   time, `%s` / `%d` get dedicated closures, and messages without
+   placeholders become constants. sprintf is 2-2.6x faster than the previous
+   TypeScript version, 3.5-5x faster than the original.
+7. Singular lookups (`gettext`, `dgettext`, `pgettext`, ...) use a lean
+   lookup that handles the translated-hit case directly and delegates every
+   other case (misses, empty entries, errors, callbacks) to `dcnpgettext`.
+   About 5-12% faster on hits.
+
+## Tried and rejected
+
+- Copying fewer argument arrays between `Chain#fetch` / `Jed.sprintf` and the
+  formatter: 1-5%, below the 5% bar.
+- Caching the `context + delimiter + key` string for `pgettext`, or a
+  resolved per-instance lookup cache: breaks edits to `locale_data` after
+  construction (the original code supports them) for an unmeasurable gain.
