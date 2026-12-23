@@ -1,39 +1,78 @@
 import type { PluralAst } from '../types';
 
-/** Evaluate a plural AST for the given `n`. Returns a number or boolean. */
-export function interpret(ast: PluralAst): (n: number) => number | boolean {
-  return (n) => {
-    switch (ast.type) {
-      case 'GROUP':
-        return interpret(ast.expr)(n);
-      case 'TERNARY':
-        return interpret(ast.expr)(n)
-          ? interpret(ast.truthy)(n)
-          : interpret(ast.falsey)(n);
-      case 'OR':
-        return interpret(ast.left)(n) || interpret(ast.right)(n);
-      case 'AND':
-        return interpret(ast.left)(n) && interpret(ast.right)(n);
-      case 'LT':
-        return interpret(ast.left)(n) < interpret(ast.right)(n);
-      case 'GT':
-        return interpret(ast.left)(n) > interpret(ast.right)(n);
-      case 'LTE':
-        return interpret(ast.left)(n) <= interpret(ast.right)(n);
-      case 'GTE':
-        return interpret(ast.left)(n) >= interpret(ast.right)(n);
-      case 'EQ':
-        return interpret(ast.left)(n) == interpret(ast.right)(n);
-      case 'NEQ':
-        return interpret(ast.left)(n) != interpret(ast.right)(n);
-      case 'MOD':
-        return Number(interpret(ast.left)(n)) % Number(interpret(ast.right)(n));
-      case 'VAR':
-        return n;
-      case 'NUM':
-        return ast.val;
-      default:
-        throw new Error('Invalid Token found.');
+type Evaluator = (n: number) => number | boolean;
+
+/**
+ * Compile a plural AST once into a tree of closures. Evaluating the result
+ * allocates nothing and does no per-call dispatch on `ast.type`.
+ */
+function build(ast: PluralAst): Evaluator {
+  switch (ast.type) {
+    case 'GROUP':
+      return build(ast.expr);
+    case 'VAR':
+      return (n) => n;
+    case 'NUM': {
+      const value = ast.val;
+      return () => value;
     }
-  };
+    case 'TERNARY': {
+      const test = build(ast.expr);
+      const truthy = build(ast.truthy);
+      const falsey = build(ast.falsey);
+      return (n) => (test(n) ? truthy(n) : falsey(n));
+    }
+    case 'OR': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) || right(n);
+    }
+    case 'AND': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) && right(n);
+    }
+    case 'LT': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) < right(n);
+    }
+    case 'GT': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) > right(n);
+    }
+    case 'LTE': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) <= right(n);
+    }
+    case 'GTE': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) >= right(n);
+    }
+    case 'EQ': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) == right(n);
+    }
+    case 'NEQ': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => left(n) != right(n);
+    }
+    case 'MOD': {
+      const left = build(ast.left);
+      const right = build(ast.right);
+      return (n) => Number(left(n)) % Number(right(n));
+    }
+    default:
+      throw new Error('Invalid Token found.');
+  }
+}
+
+/** Turn a plural AST into an evaluator (`n -> number | boolean`). */
+export function interpret(ast: PluralAst): Evaluator {
+  return build(ast);
 }

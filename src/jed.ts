@@ -21,8 +21,16 @@ const defaultOptions = (): Required<
   debug: false
 });
 
+const pluralFuncCache = new Map<string, (n: number) => number>();
+
 function getPluralFormFunc(pluralForms?: string): (n: number) => number {
-  return PF.compile(pluralForms || DEFAULT_PLURAL_FORMS);
+  const source = pluralForms || DEFAULT_PLURAL_FORMS;
+  let compiled = pluralFuncCache.get(source);
+  if (compiled === undefined) {
+    compiled = PF.compile(source);
+    pluralFuncCache.set(source, compiled);
+  }
+  return compiled;
 }
 
 function readPluralForms(meta: DomainMeta | undefined): string | undefined {
