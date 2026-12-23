@@ -1,215 +1,271 @@
 {
   "node": "v24.11.1",
-  "date": "2026-12-23T07:47:21.706Z",
+  "date": "2026-12-23T08:38:48.834Z",
   "rows": [
     {
       "scenario": "gettext hit",
       "implementation": "legacy",
-      "opsPerSec": 10025113,
-      "meanNs": 87,
-      "rme": 0.01
+      "opsPerSec": 11780369,
+      "meanNs": 66,
+      "rme": 0.02
     },
     {
       "scenario": "gettext hit",
       "implementation": "current",
-      "opsPerSec": 8002404,
-      "meanNs": 132,
-      "rme": 0.03
+      "opsPerSec": 13523835,
+      "meanNs": 56,
+      "rme": 0.02
     },
     {
       "scenario": "gettext miss",
       "implementation": "legacy",
-      "opsPerSec": 224109,
-      "meanNs": 5112,
-      "rme": 0.17
+      "opsPerSec": 291358,
+      "meanNs": 3498,
+      "rme": 0.04
     },
     {
       "scenario": "gettext miss",
       "implementation": "current",
-      "opsPerSec": 704573,
-      "meanNs": 1645,
-      "rme": 0.1
+      "opsPerSec": 12974969,
+      "meanNs": 59,
+      "rme": 0.02
     },
     {
       "scenario": "dgettext (other domain)",
       "implementation": "legacy",
-      "opsPerSec": 9742834,
-      "meanNs": 105,
+      "opsPerSec": 9929361,
+      "meanNs": 96,
       "rme": 0.01
     },
     {
       "scenario": "dgettext (other domain)",
       "implementation": "current",
-      "opsPerSec": 9305260,
-      "meanNs": 115,
+      "opsPerSec": 12242879,
+      "meanNs": 63,
       "rme": 0.02
     },
     {
       "scenario": "pgettext (context)",
       "implementation": "legacy",
-      "opsPerSec": 5875961,
-      "meanNs": 207,
-      "rme": 0.05
+      "opsPerSec": 7202376,
+      "meanNs": 159,
+      "rme": 0.04
     },
     {
       "scenario": "pgettext (context)",
       "implementation": "current",
-      "opsPerSec": 6359182,
-      "meanNs": 183,
-      "rme": 0.05
+      "opsPerSec": 8110437,
+      "meanNs": 140,
+      "rme": 0.03
+    },
+    {
+      "scenario": "gettext hit (10k-key catalog, rotating keys)",
+      "implementation": "legacy",
+      "opsPerSec": 9346803,
+      "meanNs": 115,
+      "rme": 0.02
+    },
+    {
+      "scenario": "gettext hit (10k-key catalog, rotating keys)",
+      "implementation": "current",
+      "opsPerSec": 9692622,
+      "meanNs": 100,
+      "rme": 0.01
+    },
+    {
+      "scenario": "pgettext (10k-key catalog)",
+      "implementation": "legacy",
+      "opsPerSec": 6948704,
+      "meanNs": 164,
+      "rme": 0.04
+    },
+    {
+      "scenario": "pgettext (10k-key catalog)",
+      "implementation": "current",
+      "opsPerSec": 7933923,
+      "meanNs": 146,
+      "rme": 0.03
+    },
+    {
+      "scenario": "gettext hit + sprintf %s (chain fetch)",
+      "implementation": "legacy",
+      "opsPerSec": 1727057,
+      "meanNs": 606,
+      "rme": 0.03
+    },
+    {
+      "scenario": "gettext hit + sprintf %s (chain fetch)",
+      "implementation": "current",
+      "opsPerSec": 3644359,
+      "meanNs": 291,
+      "rme": 0.03
     },
     {
       "scenario": "ngettext hit (ru, rotating n)",
       "implementation": "legacy",
-      "opsPerSec": 39139,
-      "meanNs": 26298,
-      "rme": 0.15
+      "opsPerSec": 40236,
+      "meanNs": 25453,
+      "rme": 0.14
     },
     {
       "scenario": "ngettext hit (ru, rotating n)",
       "implementation": "current",
-      "opsPerSec": 153966,
-      "meanNs": 6763,
-      "rme": 0.08
+      "opsPerSec": 7119966,
+      "meanNs": 161,
+      "rme": 0.04
     },
     {
       "scenario": "ngettext miss (ru, rotating n)",
       "implementation": "legacy",
-      "opsPerSec": 32033,
-      "meanNs": 33571,
-      "rme": 0.31
+      "opsPerSec": 36357,
+      "meanNs": 28026,
+      "rme": 0.12
     },
     {
       "scenario": "ngettext miss (ru, rotating n)",
       "implementation": "current",
-      "opsPerSec": 111494,
-      "meanNs": 9730,
-      "rme": 0.18
+      "opsPerSec": 7325389,
+      "meanNs": 156,
+      "rme": 0.04
     },
     {
       "scenario": "dcnpgettext (domain+ctx+plural)",
       "implementation": "legacy",
-      "opsPerSec": 30271,
-      "meanNs": 35077,
-      "rme": 0.29
+      "opsPerSec": 35754,
+      "meanNs": 28402,
+      "rme": 0.11
     },
     {
       "scenario": "dcnpgettext (domain+ctx+plural)",
       "implementation": "current",
-      "opsPerSec": 113941,
-      "meanNs": 9429,
-      "rme": 0.15
+      "opsPerSec": 4943696,
+      "meanNs": 210,
+      "rme": 0.02
     },
     {
       "scenario": "chain translate().ifPlural().fetch(args)",
       "implementation": "legacy",
-      "opsPerSec": 31110,
-      "meanNs": 33112,
-      "rme": 0.19
+      "opsPerSec": 40318,
+      "meanNs": 25312,
+      "rme": 0.12
     },
     {
       "scenario": "chain translate().ifPlural().fetch(args)",
       "implementation": "current",
-      "opsPerSec": 128174,
-      "meanNs": 8261,
-      "rme": 0.13
+      "opsPerSec": 4813828,
+      "meanNs": 219,
+      "rme": 0.02
     },
     {
       "scenario": "plural compile (7 locales)",
       "implementation": "legacy",
-      "opsPerSec": 9359,
-      "meanNs": 108894,
-      "rme": 0.29
+      "opsPerSec": 9977,
+      "meanNs": 101330,
+      "rme": 0.21
     },
     {
       "scenario": "plural compile (7 locales)",
       "implementation": "current",
-      "opsPerSec": 37655,
-      "meanNs": 27803,
-      "rme": 0.22
+      "opsPerSec": 37281,
+      "meanNs": 27236,
+      "rme": 0.11
     },
     {
       "scenario": "plural evaluate (ar, n=0..199)",
       "implementation": "legacy",
-      "opsPerSec": 8583,
-      "meanNs": 121387,
-      "rme": 0.49
+      "opsPerSec": 9388,
+      "meanNs": 109580,
+      "rme": 0.37
     },
     {
       "scenario": "plural evaluate (ar, n=0..199)",
       "implementation": "current",
-      "opsPerSec": 9772,
-      "meanNs": 106115,
-      "rme": 0.42
+      "opsPerSec": 70482,
+      "meanNs": 14274,
+      "rme": 0.06
+    },
+    {
+      "scenario": "sprintf static string (no placeholders)",
+      "implementation": "legacy",
+      "opsPerSec": 4127185,
+      "meanNs": 288,
+      "rme": 0.04
+    },
+    {
+      "scenario": "sprintf static string (no placeholders)",
+      "implementation": "current",
+      "opsPerSec": 9622055,
+      "meanNs": 110,
+      "rme": 0.01
     },
     {
       "scenario": "sprintf positional (cached format)",
       "implementation": "legacy",
-      "opsPerSec": 1802235,
-      "meanNs": 585,
+      "opsPerSec": 1944212,
+      "meanNs": 533,
       "rme": 0.03
     },
     {
       "scenario": "sprintf positional (cached format)",
       "implementation": "current",
-      "opsPerSec": 2753645,
-      "meanNs": 404,
+      "opsPerSec": 3560354,
+      "meanNs": 308,
       "rme": 0.04
     },
     {
       "scenario": "sprintf named (cached format)",
       "implementation": "legacy",
-      "opsPerSec": 1696646,
+      "opsPerSec": 1732905,
       "meanNs": 626,
       "rme": 0.03
     },
     {
       "scenario": "sprintf named (cached format)",
       "implementation": "current",
-      "opsPerSec": 2453026,
-      "meanNs": 427,
+      "opsPerSec": 2935446,
+      "meanNs": 361,
       "rme": 0.03
     },
     {
       "scenario": "sprintf padding (cached format)",
       "implementation": "legacy",
-      "opsPerSec": 696526,
-      "meanNs": 1494,
-      "rme": 0.04
+      "opsPerSec": 719551,
+      "meanNs": 1419,
+      "rme": 0.03
     },
     {
       "scenario": "sprintf padding (cached format)",
       "implementation": "current",
-      "opsPerSec": 1084751,
-      "meanNs": 970,
+      "opsPerSec": 1361859,
+      "meanNs": 770,
       "rme": 0.04
     },
     {
       "scenario": "sprintf many distinct formats",
       "implementation": "legacy",
-      "opsPerSec": 2093005,
-      "meanNs": 505,
+      "opsPerSec": 1997704,
+      "meanNs": 531,
       "rme": 0.03
     },
     {
       "scenario": "sprintf many distinct formats",
       "implementation": "current",
-      "opsPerSec": 3151749,
-      "meanNs": 349,
+      "opsPerSec": 3036621,
+      "meanNs": 350,
       "rme": 0.03
     },
     {
       "scenario": "construct with 10k-key catalog",
       "implementation": "legacy",
-      "opsPerSec": 4946084,
-      "meanNs": 243,
+      "opsPerSec": 5565683,
+      "meanNs": 209,
       "rme": 0.05
     },
     {
       "scenario": "construct with 10k-key catalog",
       "implementation": "current",
-      "opsPerSec": 9788245,
-      "meanNs": 96,
+      "opsPerSec": 9906369,
+      "meanNs": 91,
       "rme": 0.01
     }
   ]

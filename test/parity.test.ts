@@ -59,6 +59,60 @@ describe('parity with legacy implementation', () => {
     }
   });
 
+  it('formats an extended sprintf table identically, including errors', () => {
+    const outcome = (fn: () => string): string => {
+      try {
+        return 'ok:' + fn();
+      } catch (error) {
+        // V8's wording for a method call on undefined differs between the
+        // implementations; only the error class is comparable there.
+        if (error instanceof TypeError) {
+          return 'error:TypeError';
+        }
+        return (
+          'error:' +
+          (typeof error === 'string' ? error : (error as Error).message)
+        );
+      }
+    };
+    const cases: [string, unknown[]][] = [
+      ['', []],
+      ['no placeholders', []],
+      ['100%%', []],
+      ['%s%s', ['a', 'b']],
+      ['%s %1$s %s', ['a', 'b']],
+      ['%2$s-%1$s-%2$s', ['x', 'y']],
+      ['%05d|%+d|%+.1f|%.0f|%5.1f', [42, 7, 2.55, 2.5, 3.14159]],
+      ['%x %X %o %b %c', [255, 255, 8, 5, 97]],
+      ["%-6s|%6s|%'#6d|%.2s|%5.2s", ['ab', 'cd', 12, 'xyz', 'xyz']],
+      ['%e|%.2e|%+e', [1234.5, 1234.5, 1234.5]],
+      ['%u', [-5]],
+      ['%d', [new Number(5)]],
+      ['%s', [{ toString: () => 'obj' }]],
+      ['%s|%s|%d', [undefined, null, 1.9]],
+      ['%(a)s %(b.c)s %(d[1])d', [{ a: 'A', b: { c: 'C' }, d: [0, 9] }]],
+      ['%d', ['x']],
+      ['%d', [null]],
+      ['%(a)s', [{}]],
+      ['%(a)s', []],
+      ['%(a)s %s', [{ a: 1 }]],
+      ['%s %(a)s', [{ a: 1 }]],
+      ['%q', [1]],
+      ['%(1a)s', [{}]],
+      ['%s %s', ['only one']]
+    ];
+    for (const [format, args] of cases) {
+      expect(
+        outcome(() => Jed.sprintf(format, args)),
+        format
+      ).toBe(outcome(() => Legacy.sprintf(format, args)));
+      expect(
+        outcome(() => Jed.sprintf(format, ...args)),
+        format
+      ).toBe(outcome(() => Legacy.sprintf(format, ...args)));
+    }
+  });
+
   it('translates identically including misses and plural lookups', () => {
     const localeData = {
       messages: {

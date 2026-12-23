@@ -56,7 +56,12 @@ type ParseNode = string | Placeholder;
 const PLACEHOLDER_RE =
   /^%(?:([1-9]\d*)\$|\(([^)]+)\))?(\+)?(0|'[^$])?(-)?(\d+)?(?:\.(\d+))?([b-fosuxX])/;
 
-const parseCache = new Map<string, ParseNode[]>();
+/** A compiled format: takes the call arguments, returns the final string. */
+type Compiled = (args: unknown[]) => string;
+type Formatter = (args: unknown[]) => string;
+
+/** Compiled formats by format string: each format is parsed and compiled once. */
+const compiledCache = new Map<string, Compiled>();
 
 function typeOf(value: unknown): string {
   // Cheap path for the common primitives; toString tag only for objects.
@@ -134,108 +139,185 @@ function parse(format: string): ParseNode[] {
   return tree;
 }
 
-function format(tree: ParseNode[], argv: unknown[]): string {
-  let cursor = 1;
-  let output = '';
-  for (const node of tree) {
-    if (typeof node === 'string') {
-      output += node;
-      continue;
-    }
-    let arg: unknown;
-    if (node.names) {
-      arg = argv[cursor];
-      for (const name of node.names) {
+function makeArgumentReader(
+  node: Placeholder,
+  implicitIndex: number
+): (args: unknown[]) => unknown {
+  if (node.names) {
+    const names = node.names;
+    return (args) => {
+      let arg: unknown = args[0];
+      for (const name of names) {
         if (!Object.prototype.hasOwnProperty.call(arg, name)) {
           throw new Error(`[sprintf] property "${name}" does not exist`);
         }
         arg = (arg as Record<string, unknown>)[name];
       }
-    } else if (node.position) {
-      arg = argv[Number(node.position)];
-    } else {
-      arg = argv[cursor++];
-    }
+      return arg;
+    };
+  }
+  const index = node.position ? Number(node.position) - 1 : implicitIndex;
+  return (args) => args[index];
+}
 
-    if (/[^s]/.test(node.type) && typeOf(arg) !== 'number') {
-      throw new Error(`[sprintf] expecting number but found ${typeOf(arg)}`);
-    }
+function makeConverter(
+  type: string,
+  precision: number | undefined
+): (arg: unknown) => string | number {
+  switch (type) {
+    case 'b':
+      return (arg) => (arg as number).toString(2);
+    case 'c':
+      return (arg) => String.fromCharCode(arg as number);
+    case 'd':
+      return (arg) => parseInt(String(arg), 10);
+    case 'e':
+      return precision !== undefined
+        ? (arg) => (arg as number).toExponential(precision)
+        : (arg) => (arg as number).toExponential();
+    case 'f':
+      return precision !== undefined
+        ? (arg) => parseFloat(String(arg)).toFixed(precision)
+        : (arg) => parseFloat(String(arg));
+    case 'o':
+      return (arg) => (arg as number).toString(8);
+    case 's':
+      return (arg) => {
+        const text = String(arg);
+        return text && precision !== undefined
+          ? text.substring(0, precision)
+          : text;
+      };
+    case 'u':
+      return (arg) => Math.abs(arg as number);
+    case 'x':
+      return (arg) => (arg as number).toString(16);
+    case 'X':
+      return (arg) => (arg as number).toString(16).toUpperCase();
+    default:
+      return (arg) => arg as string;
+  }
+}
 
-    if (typeof arg === 'undefined' || arg === null) {
+function notANumber(arg: unknown): never {
+  throw new Error(`[sprintf] expecting number but found ${typeOf(arg)}`);
+}
+
+/** Resolve everything that does not depend on the arguments once, at compile time. */
+function compilePlaceholder(
+  node: Placeholder,
+  implicitIndex: number
+): Formatter {
+  const isString = node.type === 's';
+  const signed = node.type === 'd' || node.type === 'e' || node.type === 'f';
+  const forceSign = signed && Boolean(node.plus);
+  const hasWidth = node.width !== undefined;
+  const hasPrecision = node.precision !== undefined;
+
+  // The two overwhelmingly common placeholders get dedicated closures.
+  if (!node.names && !forceSign && !hasWidth && !hasPrecision) {
+    const index = node.position ? Number(node.position) - 1 : implicitIndex;
+    if (isString) {
+      return (args) => {
+        const arg = args[index];
+        return arg === undefined || arg === null ? '' : String(arg);
+      };
+    }
+    if (node.type === 'd') {
+      return (args) => {
+        const arg = args[index];
+        if (typeof arg !== 'number' && typeOf(arg) !== 'number') {
+          notANumber(arg);
+        }
+        return '' + parseInt(String(arg), 10);
+      };
+    }
+  }
+
+  const readArgument = makeArgumentReader(node, implicitIndex);
+  const convert = makeConverter(
+    node.type,
+    hasPrecision ? Number(node.precision) : undefined
+  );
+  const width = hasWidth ? Number(node.width) : 0;
+  const padCharacter = node.pad
+    ? node.pad === '0'
+      ? '0'
+      : node.pad.charAt(1)
+    : ' ';
+  const leftJustify = Boolean(node.left);
+
+  return (args) => {
+    let arg = readArgument(args);
+    if (!isString && typeof arg !== 'number' && typeOf(arg) !== 'number') {
+      notANumber(arg);
+    }
+    if (arg === undefined || arg === null) {
       arg = '';
     }
-
-    let value: string | number;
-    const numeric = arg as number;
-    switch (node.type) {
-      case 'b':
-        value = numeric.toString(2);
-        break;
-      case 'c':
-        value = String.fromCharCode(numeric);
-        break;
-      case 'd':
-        value = parseInt(String(arg), 10);
-        break;
-      case 'e':
-        value = node.precision
-          ? numeric.toExponential(Number(node.precision))
-          : numeric.toExponential();
-        break;
-      case 'f':
-        value = node.precision
-          ? parseFloat(String(arg)).toFixed(Number(node.precision))
-          : parseFloat(String(arg));
-        break;
-      case 'o':
-        value = numeric.toString(8);
-        break;
-      case 's': {
-        const text = String(arg);
-        value =
-          text && node.precision
-            ? text.substring(0, Number(node.precision))
-            : text;
-        break;
-      }
-      case 'u':
-        value = Math.abs(numeric);
-        break;
-      case 'x':
-        value = numeric.toString(16);
-        break;
-      case 'X':
-        value = numeric.toString(16).toUpperCase();
-        break;
-      default:
-        value = arg as string;
-    }
-    if (/[def]/.test(node.type) && node.plus && (value as number) >= 0) {
+    let value = convert(arg);
+    if (forceSign && (value as number) >= 0) {
       value = '+' + value;
     }
-    const padCharacter = node.pad
-      ? node.pad === '0'
-        ? '0'
-        : node.pad.charAt(1)
-      : ' ';
-    const padLength = Number(node.width) - String(value).length;
-    const padding = node.width
-      ? padCharacter.repeat(Math.max(padLength, 0))
-      : '';
-    output += node.left ? value + padding : padding + value;
+    if (!hasWidth) {
+      return '' + value;
+    }
+    const padding = padCharacter.repeat(
+      Math.max(width - String(value).length, 0)
+    );
+    return leftJustify ? value + padding : padding + value;
+  };
+}
+
+function compile(tree: ParseNode[]): Compiled {
+  const parts: (string | Formatter)[] = [];
+  let implicitIndex = 0;
+  for (const node of tree) {
+    const last = parts.length - 1;
+    if (typeof node === 'string') {
+      const previous = parts[last];
+      if (typeof previous === 'string') {
+        parts[last] = previous + node;
+      } else {
+        parts.push(node);
+      }
+      continue;
+    }
+    const isImplicit = !node.names && !node.position;
+    parts.push(compilePlaceholder(node, implicitIndex));
+    if (isImplicit) {
+      implicitIndex++;
+    }
   }
-  return output;
+
+  // Static message (frenchkiss idea): nothing to interpolate, return a constant.
+  if (parts.length === 0) {
+    return () => '';
+  }
+  const only = parts[0] as string | Formatter;
+  if (parts.length === 1) {
+    if (typeof only === 'string') {
+      return () => only;
+    }
+    return only;
+  }
+  return (args) => {
+    let output = '';
+    for (const part of parts) {
+      output += typeof part === 'string' ? part : part(args);
+    }
+    return output;
+  };
 }
 
 /** printf-style formatting with positional (`%s`, `%1$s`) and named (`%(a.b)s`) placeholders. */
 export function sprintf(fmt: string, ...args: unknown[]): string {
-  let tree = parseCache.get(fmt);
-  if (tree === undefined) {
-    tree = parse(fmt);
-    parseCache.set(fmt, tree);
+  let compiled = compiledCache.get(fmt);
+  if (compiled === undefined) {
+    compiled = compile(parse(fmt));
+    compiledCache.set(fmt, compiled);
   }
-  args.unshift(fmt);
-  return format(tree, args);
+  return compiled(args);
 }
 
 /** Like {@link sprintf}, but takes the arguments as an array. */

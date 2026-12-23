@@ -18,6 +18,7 @@ function buildLocaleData(keyCount: number) {
   const messages: Record<string, unknown> = {
     '': { domain: 'messages', lang: 'ru', plural_forms: PLURAL_FORMS['ru'] },
     apple: ['яблоко', 'яблока', 'яблок'],
+    greeting: ['Привет, %s!'],
     'menu\u0004open': ['Открыть']
   };
   for (let i = 0; i < keyCount; i++) {
@@ -97,6 +98,29 @@ export const scenarios: Scenario[] = [
     }
   },
   {
+    name: 'gettext hit (10k-key catalog, rotating keys)',
+    prepare: (impl) => {
+      const i18n = impl.create(bigData);
+      const keys = Array.from({ length: 1000 }, (_, i) => `key ${i * 7}`);
+      let index = 0;
+      return () => i18n.gettext(keys[index++ % keys.length]);
+    }
+  },
+  {
+    name: 'pgettext (10k-key catalog)',
+    prepare: (impl) => {
+      const i18n = impl.create(bigData);
+      return () => i18n.pgettext('menu', 'open');
+    }
+  },
+  {
+    name: 'gettext hit + sprintf %s (chain fetch)',
+    prepare: (impl) => {
+      const i18n = impl.create(data);
+      return () => i18n.translate('greeting').fetch('Anna');
+    }
+  },
+  {
     name: 'ngettext hit (ru, rotating n)',
     prepare: (impl) => {
       const i18n = impl.create(data);
@@ -153,6 +177,11 @@ export const scenarios: Scenario[] = [
         return total;
       };
     }
+  },
+  {
+    name: 'sprintf static string (no placeholders)',
+    prepare: (impl) => () =>
+      impl.lib.sprintf('A plain message with no placeholders')
   },
   {
     name: 'sprintf positional (cached format)',
