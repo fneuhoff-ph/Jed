@@ -1,6 +1,17 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { Jed } from '../src';
+import type { LocaleData } from '../src';
+
+/** The subset of the API shared by the legacy and the TypeScript implementation. */
+interface Translator {
+  gettext(key: string): string;
+  dgettext(domain: string, key: string): string;
+  dcgettext(domain: string, key: string): string;
+  pgettext(context: string, key: string): string;
+  dpgettext(domain: string, context: string, key: string): string;
+  dcpgettext(domain: string, context: string, key: string): string;
+}
 
 const require = createRequire(import.meta.url);
 const Legacy = require('../legacy/jed.cjs');
@@ -122,7 +133,7 @@ describe('parity with legacy implementation', () => {
         empty: ['']
       }
     };
-    const next = new Jed({ locale_data: localeData });
+    const next = new Jed({ locale_data: localeData as unknown as LocaleData });
     const legacy = new Legacy({ locale_data: localeData });
     for (let n = 0; n <= 200; n++) {
       expect(next.ngettext('apple', 'apples', n)).toBe(
@@ -141,5 +152,71 @@ describe('parity with legacy implementation', () => {
         legacy.dcnpgettext(undefined, context, key)
       );
     }
+  });
+
+  it('gettext variants behave identically for hits, misses, empties and invalid setups', () => {
+    const outcome = (fn: () => string): string => {
+      try {
+        return 'ok:' + fn();
+      } catch (error) {
+        return 'error:' + (error as Error).message;
+      }
+    };
+    const localeData = {
+      messages: {
+        '': { domain: 'messages', lang: 'en' },
+        hello: ['Hallo'],
+        empty: [''],
+        'ctx\u0004hello': ['Kontext Hallo']
+      },
+      other: { '': { domain: 'other', lang: 'en' }, hello: ['Hallo (other)'] },
+      nometa: { hello: ['x'] }
+    };
+    const calls: [string, (i18n: Translator) => string][] = [
+      ['gettext hit', (i18n) => i18n.gettext('hello')],
+      ['gettext miss', (i18n) => i18n.gettext('absent')],
+      ['gettext empty translation', (i18n) => i18n.gettext('empty')],
+      ['gettext empty key', (i18n) => i18n.gettext('')],
+      ['dgettext hit', (i18n) => i18n.dgettext('other', 'hello')],
+      ['dgettext unknown domain', (i18n) => i18n.dgettext('nope', 'hello')],
+      ['dgettext without meta', (i18n) => i18n.dgettext('nometa', 'hello')],
+      ['dcgettext hit', (i18n) => i18n.dcgettext('other', 'hello')],
+      ['pgettext hit', (i18n) => i18n.pgettext('ctx', 'hello')],
+      ['pgettext miss', (i18n) => i18n.pgettext('nope', 'hello')],
+      ['dpgettext miss', (i18n) => i18n.dpgettext('other', 'ctx', 'hello')],
+      ['dcpgettext hit', (i18n) => i18n.dcpgettext('messages', 'ctx', 'hello')]
+    ];
+    for (const [label, call] of calls) {
+      const next = new Jed({
+        locale_data: localeData as unknown as LocaleData
+      });
+      const legacy = new Legacy({ locale_data: localeData });
+      expect(
+        outcome(() => call(next)),
+        label
+      ).toBe(outcome(() => call(legacy)));
+    }
+
+    // Missing-key callback fires for misses only, with identical arguments.
+    const seenNext: unknown[] = [];
+    const seenLegacy: unknown[] = [];
+    const next = new Jed({
+      locale_data: localeData as unknown as LocaleData,
+      missing_key_callback: (...args) => seenNext.push(args)
+    });
+    const legacy = new Legacy({
+      locale_data: localeData,
+      missing_key_callback: (...args: unknown[]) => seenLegacy.push(args)
+    });
+    for (const call of [
+      (i18n: Translator) => i18n.gettext('hello'),
+      (i18n: Translator) => i18n.gettext('absent'),
+      (i18n: Translator) => i18n.pgettext('ctx', 'absent')
+    ]) {
+      call(next);
+      call(legacy);
+    }
+    expect(seenNext).toEqual(seenLegacy);
+    expect(seenNext).toHaveLength(2);
   });
 });

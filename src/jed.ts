@@ -85,15 +85,15 @@ export class Jed {
   }
 
   gettext(key: string): string {
-    return this.dcnpgettext(undefined, undefined, key);
+    return this.lookupSingular(undefined, undefined, key);
   }
 
   dgettext(domain: string, key: string): string {
-    return this.dcnpgettext(domain, undefined, key);
+    return this.lookupSingular(domain, undefined, key);
   }
 
   dcgettext(domain: string, key: string): string {
-    return this.dcnpgettext(domain, undefined, key);
+    return this.lookupSingular(domain, undefined, key);
   }
 
   ngettext(singularKey: string, pluralKey: string, val: number): string {
@@ -119,15 +119,15 @@ export class Jed {
   }
 
   pgettext(context: string, key: string): string {
-    return this.dcnpgettext(undefined, context, key);
+    return this.lookupSingular(undefined, context, key);
   }
 
   dpgettext(domain: string, context: string, key: string): string {
-    return this.dcnpgettext(domain, context, key);
+    return this.lookupSingular(domain, context, key);
   }
 
   dcpgettext(domain: string, context: string, key: string): string {
-    return this.dcnpgettext(domain, context, key);
+    return this.lookupSingular(domain, context, key);
   }
 
   npgettext(
@@ -147,6 +147,32 @@ export class Jed {
     val: number
   ): string {
     return this.dcnpgettext(domain, context, singularKey, pluralKey, val);
+  }
+
+  /**
+   * Lean path for the most common call (singular, translated): one lookup, no
+   * argument defaulting. Anything unusual - missing data, untranslated or empty
+   * entries, invalid setup - is handed to `dcnpgettext`, which owns all error,
+   * callback and fallback behavior.
+   */
+  private lookupSingular(
+    domain: string | undefined,
+    context: string | undefined,
+    key: string
+  ): string {
+    const dict = this.options?.locale_data?.[domain || this.currentDomain];
+    if (dict !== undefined && key && dict['']) {
+      const translations = dict[
+        context ? context + Jed.context_delimiter + key : key
+      ] as string[] | undefined;
+      if (translations) {
+        const translated = translations[0];
+        if (translated) {
+          return translated;
+        }
+      }
+    }
+    return this.dcnpgettext(domain, context, key);
   }
 
   /** The fully qualified gettext function; every other variant delegates here. */
