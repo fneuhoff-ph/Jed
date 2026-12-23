@@ -1,4 +1,4 @@
-[![Build Status](https://secure.travis-ci.org/messageformat/Jed.png)](http://travis-ci.org/messageformat/Jed)
+[![CI](https://github.com/fneuhoff-ph/Jed/actions/workflows/ci.yml/badge.svg)](https://github.com/fneuhoff-ph/Jed/actions/workflows/ci.yml)
 
 # Jed
 
