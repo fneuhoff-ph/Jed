@@ -67,3 +67,16 @@ The sprintf implementation is from:
 ## The name
 
 The name jed.js is an homage to Jed Schmidt (<https://github.com/jed>) the JavaScript community member who is a japanese translator by day, and a "hobbyist" JavaScript programmer by night. Give your kids three character names and they'll probably get software named after them too.
+
+## TypeScript / ESM (v2)
+
+Jed is now written in TypeScript and ships ESM + CJS builds with types:
+
+```ts
+import { Jed } from 'jed';
+const i18n = new Jed({ locale_data });
+i18n.ngettext('apple', 'apples', 3);
+```
+
+The AMD wrapper and the global `Jed` leak are gone. Develop with `npm test`,
+`npm run build`, `npm run bench`. See `docs/PERFORMANCE.md`.

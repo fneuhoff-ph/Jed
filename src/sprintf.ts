@@ -59,7 +59,17 @@ const PLACEHOLDER_RE =
 const parseCache = new Map<string, ParseNode[]>();
 
 function typeOf(value: unknown): string {
-  return Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
+  // Cheap path for the common primitives; toString tag only for objects.
+  switch (typeof value) {
+    case 'number':
+      return 'number';
+    case 'string':
+      return 'string';
+    case 'undefined':
+      return 'undefined';
+    default:
+      return Object.prototype.toString.call(value).slice(8, -1).toLowerCase();
+  }
 }
 
 function parseFieldPath(path: string): string[] {
@@ -126,10 +136,10 @@ function parse(format: string): ParseNode[] {
 
 function format(tree: ParseNode[], argv: unknown[]): string {
   let cursor = 1;
-  const output: string[] = [];
+  let output = '';
   for (const node of tree) {
     if (typeof node === 'string') {
-      output.push(node);
+      output += node;
       continue;
     }
     let arg: unknown;
@@ -212,9 +222,9 @@ function format(tree: ParseNode[], argv: unknown[]): string {
     const padding = node.width
       ? padCharacter.repeat(Math.max(padLength, 0))
       : '';
-    output.push(node.left ? value + padding : padding + value);
+    output += node.left ? value + padding : padding + value;
   }
-  return output.join('');
+  return output;
 }
 
 /** printf-style formatting with positional (`%s`, `%1$s`) and named (`%(a.b)s`) placeholders. */
@@ -224,7 +234,8 @@ export function sprintf(fmt: string, ...args: unknown[]): string {
     tree = parse(fmt);
     parseCache.set(fmt, tree);
   }
-  return format(tree, [fmt, ...args]);
+  args.unshift(fmt);
+  return format(tree, args);
 }
 
 /** Like {@link sprintf}, but takes the arguments as an array. */
