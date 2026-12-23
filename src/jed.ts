@@ -191,46 +191,83 @@ export class Jed {
       ? context + Jed.context_delimiter + singularKey
       : singularKey;
     const dict = localeData[domain] as Domain;
-    const defaultMeta = (localeData['messages'] ||
-      this.defaults.locale_data['messages'])?.[''];
-    const pluralForms =
-      readPluralForms(dict['']) || readPluralForms(defaultMeta);
+    const translations = dict[key] as string[] | undefined;
 
-    let valueIndex: number;
-    let count: number | undefined;
+    // Fast path (plain gettext): no plural-form lookup is needed.
     if (val === undefined) {
-      valueIndex = 0;
-    } else {
-      // Invalid numbers throw, but numeric strings are accepted.
-      count = typeof val === 'number' ? val : parseInt(val, 10);
-      if (Number.isNaN(count)) {
-        throw new Error('The number that was passed in is not a number.');
+      if (translations) {
+        // Empty strings count as untranslated on purpose.
+        return translations[0] || pluralKey;
       }
-      valueIndex = getPluralFormFunc(pluralForms)(count);
+      return this.untranslated(
+        localeData,
+        dict,
+        key,
+        domain,
+        singularKey,
+        pluralKey,
+        undefined
+      );
     }
 
-    const translations = dict[key] as string[] | undefined;
+    // Invalid numbers throw, but numeric strings are accepted.
+    const count = typeof val === 'number' ? val : parseInt(val, 10);
+    if (Number.isNaN(count)) {
+      throw new Error('The number that was passed in is not a number.');
+    }
+    const valueIndex = getPluralFormFunc(this.pluralFormsOf(localeData, dict))(
+      count
+    );
 
     // Missing: revert to english style singular/plural with the keys passed in.
     if (!translations || valueIndex > translations.length) {
-      this.options.missing_key_callback?.(key, domain);
-      const untranslated = [singularKey, pluralKey];
-      if (this.options.debug === true) {
-        console.log(
-          untranslated[getPluralFormFunc(pluralForms)(count as number)]
-        );
-      }
-      return untranslated[getPluralFormFunc()(count as number)] as string;
+      return this.untranslated(
+        localeData,
+        dict,
+        key,
+        domain,
+        singularKey,
+        pluralKey,
+        count
+      );
     }
 
-    const translated = translations[valueIndex];
     // Empty strings count as untranslated on purpose.
-    if (!translated) {
-      return [singularKey, pluralKey][
-        getPluralFormFunc()(count as number)
-      ] as string;
+    return (
+      translations[valueIndex] ||
+      (getPluralFormFunc()(count) === 0 ? singularKey : pluralKey)
+    );
+  }
+
+  private pluralFormsOf(
+    localeData: LocaleData,
+    dict: Domain
+  ): string | undefined {
+    const defaultMeta = (localeData['messages'] ||
+      this.defaults.locale_data['messages'])?.[''];
+    return readPluralForms(dict['']) || readPluralForms(defaultMeta);
+  }
+
+  /** Slow path: missing key. Reports it and falls back to english singular/plural. */
+  private untranslated(
+    localeData: LocaleData,
+    dict: Domain,
+    key: string,
+    domain: string,
+    singularKey: string,
+    pluralKey: string,
+    count: number | undefined
+  ): string {
+    this.options.missing_key_callback?.(key, domain);
+    if (this.options.debug === true) {
+      const pluralForms = this.pluralFormsOf(localeData, dict);
+      console.log(
+        [singularKey, pluralKey][
+          getPluralFormFunc(pluralForms)(count as number)
+        ]
+      );
     }
-    return translated;
+    return getPluralFormFunc()(count as number) === 0 ? singularKey : pluralKey;
   }
 
   sprintf(fmt: string, ...args: unknown[]): string {

@@ -7,8 +7,10 @@ Numbers below: Node 24, Windows 11, ops/s; noise is roughly +/-10%.
 
 | Scenario | legacy | current | speedup |
 | --- | ---: | ---: | ---: |
-| gettext hit | 10.9M | 10.8M | 1.0x |
-| gettext miss | 279k | 10.8M | 39x |
+| gettext hit | 9.8M | 13.5M | 1.4x |
+| dgettext (other domain) | 9.8M | 11.2M | 1.15x |
+| pgettext (context) | 6.6M | 8.3M | 1.25x |
+| gettext miss | 252k | 12.2M | 48x |
 | ngettext hit (ru) | 39k | 7.1M | 190x |
 | ngettext miss (ru) | 28k | 6.0M | 210x |
 | dcnpgettext (domain+ctx+plural) | 34k | 4.2M | 125x |
@@ -31,5 +33,5 @@ Numbers below: Node 24, Windows 11, ops/s; noise is roughly +/-10%.
 4. sprintf: `Map` parse cache, `padStart`-free `repeat`, string concatenation
    instead of array join, cheap `typeof` checks before `Object#toString`.
 
-Plain lookups (`gettext` hit) were already near the property-access floor and
-are unchanged.
+5. `dcnpgettext`: plain gettext (no count) takes a fast path that skips the
+   plural-forms lookup entirely; the miss path moved into a separate method.
